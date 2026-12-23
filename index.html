@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Klartext.">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#17181a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -20,7 +21,7 @@
 <script src="iphone.js" defer></script>
 <script src="app.js" defer></script>
 </head>
-<body data-view="home">
+<body data-view="home" data-tab="listen">
 <div id="backdrop" aria-hidden="true"></div>
 <header class="bar">
   <a href="#/" id="home-link">Klartext.</a>
@@ -60,6 +61,7 @@
     </div>
   </section>
   <section id="home">
+    <p id="listen-empty">Hier liegt, was du gerade hörst. Spiel etwas auf Spotify oder füge unter „Songs“ einen Song hinzu.</p>
     <div id="daily-card" hidden>
       <span class="cover" aria-hidden="true"><img data-cover alt=""></span>
       <span class="daily-text"><span class="daily-kicker"><a id="daily-link" href="#/daily">Zeile des Tages</a> Daily Game</span><span data-line></span></span>
@@ -171,6 +173,15 @@
   <button id="stage-exit" title="Vollbild beenden (Esc)"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5"/></svg>Vollbild beenden</button>
 </section>
 
+<a id="mini" hidden>
+  <span class="cover"><img alt=""></span>
+  <span class="mini-text"><span id="mini-title"></span><span id="mini-line"></span></span>
+</a>
+<nav id="tabs" aria-label="Bereiche">
+  <button data-to="listen"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2"/></svg>Hören</button>
+  <button data-to="songs"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h6.5"/></svg>Songs</button>
+  <button data-to="daily"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10v10H3zM3 6.5h10M5.5 2v3M10.5 2v3"/></svg>Daily Game</button>
+</nav>
 <section id="install" hidden>
   <img src="icon-180.png" alt="">
   <h1>Hol dir Klartext. auf den Home-Bildschirm</h1>
@@ -187,11 +198,11 @@
   <button id="carry-copy" class="primary">Link kopieren</button>
 </section>
 
-<dialog id="editor" aria-labelledby="editor-heading"><form method="dialog" id="editor-form" autocapitalize="words">
+<dialog id="editor" aria-labelledby="editor-heading"><form method="dialog" id="editor-form">
   <h2 id="editor-heading">Song hinzufügen</h2>
   <div class="fields">
-    <label>Titel <input name="title" required autocomplete="off"></label>
-    <label>Künstler <input name="artist" required autocomplete="off"></label>
+    <label>Titel <input name="title" autocapitalize="words" required autocomplete="off"></label>
+    <label>Künstler <input name="artist" autocapitalize="words" required autocomplete="off"></label>
     <label class="wide">Album <input name="album" autocomplete="off"></label>
   </div>
   <div class="buttons"><button type="button" id="editor-search">Lyrics suchen</button><button type="button" id="editor-genius">Bei Genius suchen</button></div>

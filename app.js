@@ -302,7 +302,7 @@ function renderRows(list, items) {
     setText(part(row, "title"), song.title);
     setText(part(row, "artist"), song.artist);
     setText(part(row, "meta"), meta);
-    setCover(part(row, "cover"), song.cover);
+    setCover(part(row, "cover"), smallCover(song.cover));
     if (song.id === now.songId) row.setAttribute("aria-current", "true");
     else row.removeAttribute("aria-current");
     if (row === next) next = next.nextElementSibling;

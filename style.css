@@ -670,7 +670,7 @@ input[type="color"]::-webkit-color-swatch { border: 0; }
 
 /* Narrow windows */
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   .bar { flex-wrap: wrap; }
   /* The quit button sits beside the search, the row above is full. */
   .bar:has(#quit:not([hidden])) .search { flex: 1 1 calc(100% - 60px); }
@@ -943,15 +943,105 @@ body.is-stage { transition: none; } /* nobody sees the page fade its colours now
 [data-font="poster"] { --family: "Avenir Next Condensed", system-ui, sans-serif; }
 [data-font="poster"] :is(h1, h2, #home-link, .now-title, #now-line, [data-countdown], #lyrics .line, #stage-lyrics, #daily-lines p, #daily-card [data-line], .stats dd), .font-choice[data-font="poster"] [data-name] { font-family: "DIN Condensed", Impact, var(--family); }
 
-:root { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
-body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+:root { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; --top: env(safe-area-inset-top, 0px); --bottom: env(safe-area-inset-bottom, 0px); --tabs: calc(56px + var(--bottom)); }
+:root:not(.is-ready) :is(main, #tabs) { visibility: hidden; } /* no half-filled page at the start */
+.is-touch :focus-visible:not(input, textarea, select) { outline: none; }
+html:has(dialog[open]) { overflow: hidden; }
+body { min-height: 100dvh; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+.bar { padding-top: calc(12px + var(--top)); }
 button, .button, select, #back, #daily-back { min-height: 44px; touch-action: manipulation; }
+button, .button, .song-row, #now, #mini { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .line { min-height: 0; }
-#follow { height: 44px; bottom: calc(16px + env(safe-area-inset-bottom)); }
 #stage { touch-action: none; }
-#stage-exit { top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); }
-/* No pointer that could rest on something */
-@media (hover: none) { .times { opacity: 1; } }
+#stage-exit { top: calc(12px + var(--top)); right: calc(12px + env(safe-area-inset-right)); }
+#stage-artist { font-size: max(15px, var(--type) * .44); }
+#now-times { inset-inline: 20px; }
+.now-line-slot { margin-bottom: 12px; }
+#open-look { min-width: 44px; }
+#settings-setup > p { margin-bottom: 16px; }
+#carry-box { margin-top: 20px; }
+/* No pointer that could rest on something. A touch answers at once instead. */
+@media (hover: none) {
+  .times { opacity: 1; }
+  :is(button, .button):not(.line, #tabs button):active { scale: .97; transition-duration: .08s; }
+  :is(#recent a, #library a, #daily-card, #mini):active { opacity: .7; }
+}
+
+#tabs, #mini, #listen-empty { display: none; }
+
+@media (max-width: 760px), (max-height: 500px) {
+  main { padding-bottom: calc(var(--tabs) + 32px); }
+  .has-mini main { padding-bottom: calc(var(--tabs) + 96px); }
+
+  /* Head: each tab shows only what belongs to it */
+  .bar { min-height: calc(68px + var(--top)); }
+  #home-link { font-size: 26px; }
+  :is([data-view="song"], [data-view="daily"]) .bar { display: none; }
+  :is([data-view="song"], [data-view="daily"]) main { padding-top: calc(12px + var(--top)); }
+  [data-tab="listen"] :is(.search, #add-song, #library-section) { display: none; }
+  [data-tab="songs"] :is(#open-look, #open-settings, #now-box, #connect, #daily-card, #recent-section) { display: none; }
+  /* The head fades out above the cover, never over it */
+  [data-view="home"] main { padding-top: 16px; }
+  [data-view="home"] .bar::before { inset: 0 0 -12px; mask: linear-gradient(#000 calc(100% - 12px), transparent); }
+  html:has([data-view="home"]) { scroll-padding-top: calc(136px + var(--top)); }
+  body[data-tab="listen"]:has(#now[hidden]):has(#connect[hidden]):has(#daily-card[hidden]):has(#recent-section[hidden]) #listen-empty { display: block; padding: 48px 24px; border-radius: var(--round-l); background: var(--card); box-shadow: var(--rest); color: var(--ink-2); font-size: 18px; text-align: center; text-wrap: balance; }
+
+  #tabs {
+    position: fixed; inset: auto 0 0; z-index: 4;
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    height: var(--tabs); padding: 4px max(8px, env(safe-area-inset-right)) var(--bottom) max(8px, env(safe-area-inset-left));
+    border-top: 1px solid var(--hairline);
+    background: color-mix(in oklab, var(--ground) 86%, transparent);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  }
+  #tabs button { flex-direction: column; gap: 2px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--ink-3); font-size: 12px; line-height: 1.3; }
+  #tabs .icon { display: block; width: 48px; height: 26px; padding: 4px 15px; border-radius: 13px; transition: background-color .25s; }
+  #tabs [aria-current] { color: var(--ink); font-weight: 600; }
+  #tabs [aria-current] .icon { background: var(--marker); color: var(--on-marker); }
+  :is([data-view="song"], .is-stage) #tabs, .is-stage #mini { display: none; }
+
+  #mini {
+    position: fixed; inset: auto 12px calc(var(--tabs) + 8px); z-index: 4; max-width: 480px; margin-inline: auto;
+    display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 12px;
+    padding: 8px 16px 8px 8px; overflow: hidden;
+    border-radius: var(--round-l); background: var(--paper); box-shadow: var(--raised); color: inherit; text-decoration: none;
+  }
+  #mini::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: var(--marker); transform: scaleX(var(--progress, 0)); transform-origin: left; }
+  [data-view="song"] #mini { bottom: calc(12px + var(--bottom)); }
+  #mini .cover { width: 44px; border-radius: var(--round-s); }
+  .mini-text { display: grid; line-height: 1.35; }
+  .mini-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #mini-title { font-weight: 600; }
+  #mini-line { font-size: 14px; color: var(--ink-3); }
+
+  /* Song: the way back stays in reach while the text runs */
+  [data-view="song"] main { padding-bottom: 0; }
+  #song { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 0 16px; }
+  #song .song-side { display: contents; }
+  #song .song-meta { align-self: center; }
+  #song .sheet { grid-column: 1 / -1; min-width: 0; min-height: calc(100dvh - 260px); margin-top: 20px; padding-bottom: calc(32px + var(--bottom)); border-radius: var(--round-l) var(--round-l) 0 0; }
+  .has-mini #song .sheet { padding-bottom: calc(108px + var(--bottom)); }
+  #back { margin-bottom: 16px; position: sticky; top: calc(8px + var(--top)); z-index: 3; padding: 0 16px 0 12px; border-radius: 22px; background: var(--paper); box-shadow: var(--rest); color: var(--ink); }
+  #follow { height: 44px; bottom: calc(20px + var(--bottom)); }
+  .song-actions { gap: 8px; }
+  body:not(.is-rematch) #daily-back { display: none; } /* a tab of its own needs no way back */
+  #guess-list { max-height: 236px; }
+
+  /* Dialogs come up from the bottom edge, where the thumb is */
+  dialog, #confirm { width: 100%; max-width: 640px; max-height: calc(100dvh - var(--top) - 24px); margin: auto auto 0; border-width: 1px 0 0; border-radius: 20px 20px 0 0; }
+  #confirm { padding-bottom: calc(20px + var(--bottom)); }
+  .dialog-foot { padding-bottom: calc(16px + var(--bottom)); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :active-view-transition #tabs { view-transition-name: tabs; }
+  :active-view-transition #mini { view-transition-name: mini; }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 760px) {
+  dialog { transform: translateY(100%); opacity: 1; transition-duration: .25s; }
+  dialog[open] { transition-duration: .38s; }
+  @starting-style { dialog[open] { transform: translateY(100%); opacity: 1; } }
+}
 
 #install, #carry { position: fixed; inset: 0; z-index: 12; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 32px; background: var(--ground); text-align: center; overflow: auto; }
 #install img { width: 96px; height: 96px; border-radius: 22px; box-shadow: var(--raised); }
@@ -960,9 +1050,3 @@ button, .button, select, #back, #daily-back { min-height: 44px; touch-action: ma
 #install ol { display: grid; gap: 12px; padding: 20px 20px 20px 40px; list-style: decimal; text-align: left; border-radius: var(--round-l); background: var(--paper); box-shadow: var(--rest); }
 #carry-form { margin-top: 12px; }
 #carry-form button { margin-top: 12px; }
-#now-times { inset-inline: 20px; }
-.now-line-slot { margin-bottom: 12px; }
-#stage-artist { font-size: max(15px, var(--type) * .44); }
-#open-look { min-width: 44px; }
-#settings-setup > p { margin-bottom: 16px; }
-#carry-box { margin-top: 20px; }

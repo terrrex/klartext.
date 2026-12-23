@@ -1239,8 +1239,27 @@ const node = {
 const timer = (run, ms) => ({ id: setTimeout(run, ms), unref() { return this; } });
 const clear = (running) => clearTimeout(running?.id);
 const buffer = { concat: (chunks) => chunks.join(""), from: (bytes) => new Uint8Array(bytes) };
-// LRCLIB does not let web pages set a User-Agent.
-const plainFetch = (url, { headers: { "User-Agent": _, ...headers } = {}, ...options } = {}) => webFetch(url, { ...options, headers });
+
+const visible = () => document.hidden ? new Promise((resolve) => document.addEventListener("visibilitychange", resolve, { once: true })).then(visible) : undefined;
+
+// iOS freezes the app in the background and cuts its connections. So nothing is asked while it is hidden, and what was cut is asked again.
+async function plainFetch(url, { headers: { "User-Agent": _, ...headers } = {}, signal, ...options } = {}) { // LRCLIB lets no web page set a User-Agent
+  const go = () => webFetch(url, { ...options, headers, signal: AbortSignal.timeout(12000) });
+  await visible();
+  const cuts = hides;
+  try {
+    return await go();
+  } catch (error) {
+    // Only when the app was away meanwhile, or right after it came back. A login token must not be used twice.
+    if (options.method === "POST" || (hides === cuts && Date.now() - shownAt > 3000)) throw error;
+    await visible();
+    await new Promise((resolve) => setTimeout(resolve, 600)); // the network needs a moment as well
+    return go();
+  }
+}
+let hides = 0; // how often the app went to the background
+let shownAt = 0;
+document.addEventListener("visibilitychange", () => { if (document.hidden) hides++; else shownAt = Date.now(); });
 
 const loaded = {};
 function load(name) {
@@ -1283,10 +1302,13 @@ window.fetch = async (path, options) => {
     app = await ready;
   } catch (error) {
     console.error(error);
+    showPage();
     return Response.json({ error: `Klartext konnte nicht starten: ${error.message}` }, { status: 500 });
   }
+  if (path === "/api/history") setTimeout(showPage); // by then the songs are drawn
   return ask(app.server.handle, path, options);
 };
+const showPage = () => document.documentElement.classList.add("is-ready");
 
 // ---------- Spotify login ----------
 
@@ -1352,6 +1374,7 @@ async function start() {
 const ready = start();
 
 function showCode() {
+  showPage();
   $("carry").hidden = false;
   $("carry-copy").addEventListener("click", async () => {
     await navigator.clipboard.writeText(location.href);
@@ -1406,6 +1429,105 @@ document.addEventListener("DOMContentLoaded", () => {
   }, 3000);
 });
 
+// ---------- Tabs and mini player ----------
+
+window.smallCover = (url) => url?.replace("/ab67616d0000b273", "/ab67616d00001e02"); // 640 and 300 pixels wide
+
+const places = { listen: 0, songs: 0 }; // how far each tab is scrolled
+
+function setTab(tab) {
+  document.body.dataset.tab = tab;
+  if (tab === "listen" && search.value) { // a forgotten search would hide what was heard last
+    search.value = "";
+    search.dispatchEvent(new Event("input"));
+  }
+}
+
+function openTab(to) {
+  const { tab } = document.body.dataset;
+  if (to === "daily") {
+    if (location.hash === "#/daily") scrollTo({ top: 0, behavior: "smooth" });
+    else location.hash = "#/daily";
+  } else if (viewId() !== null) {
+    setTab(to);
+    homeScroll = places[to];
+    location.hash = "#/";
+  } else if (to === tab) scrollTo({ top: 0, behavior: "smooth" });
+  else {
+    places[tab] = scrollY;
+    setTab(to);
+    scrollTo({ top: places[to], behavior: "instant" });
+    if (!reducedMotion.matches) document.querySelector("main").animate([{ opacity: 0, translate: "0 8px" }, {}], { duration: 260, easing: "cubic-bezier(.2, .7, .2, 1)" });
+    showPlace();
+  }
+}
+
+function showPlace() {
+  document.body.classList.toggle("is-rematch", isRematch());
+  for (const button of $("tabs").children) {
+    if (button.dataset.to === (isDaily() ? "daily" : document.body.dataset.tab)) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+  showMini();
+}
+
+// Mirrors the card of the playing song wherever that card is not on screen.
+function showMini() {
+  const card = $("now");
+  const id = viewId();
+  const show = !card.hidden && !isDaily() && id !== now.songId && !(id === null && document.body.dataset.tab === "listen");
+  $("mini").hidden = !show;
+  document.body.classList.toggle("has-mini", show);
+  if (!show) return;
+  $("mini").href = card.getAttribute("href");
+  setText($("mini-title"), part(card, "title").textContent);
+  setText($("mini-line"), $("now-line").textContent || part(card, "artist").textContent);
+  setCover($("mini").querySelector("img"), smallCover(part(card, "cover").getAttribute("src")));
+  $("mini").style.setProperty("--progress", card.style.getPropertyValue("--progress"));
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  $("tabs").addEventListener("click", (event) => { const button = event.target.closest("button"); if (button) openTab(button.dataset.to); });
+  $("connect-skip").addEventListener("click", () => openTab("songs"));
+  new MutationObserver(showMini).observe($("now"), { attributes: true, childList: true, characterData: true, subtree: true });
+  showPlace();
+
+  // A tap beside a dialog closes it, unless it could hold unsaved text.
+  for (const id of ["look", "settings"]) $(id).addEventListener("click", (event) => {
+    if (event.target === $(id) && event.clientY < $(id).getBoundingClientRect().top) $(id).close();
+  });
+
+  // Rings around the focused control help with a keyboard, after a touch they only look like a mistake.
+  addEventListener("touchstart", () => document.documentElement.classList.add("is-touch"), { passive: true });
+  addEventListener("keydown", (event) => { if (event.key === "Tab") document.documentElement.classList.remove("is-touch"); });
+});
+
+// Runs before the listener of app.js, which draws the new view.
+addEventListener("hashchange", () => {
+  if (shownId === null) places[document.body.dataset.tab] = scrollY;
+  showPlace();
+});
+
+// Swiping back is an animation of iOS already, a second one on top would flicker.
+addEventListener("popstate", (event) => {
+  if (!event.hasUAVisualTransition) return;
+  document.startViewTransition = undefined;
+  setTimeout(() => { delete document.startViewTransition; }, 100);
+});
+
+// ---------- Updates ----------
+
 navigator.storage?.persist?.();
-if (navigator.serviceWorker) navigator.serviceWorker.register("sw.js").catch(console.warn);
+if (navigator.serviceWorker) {
+  const worker = navigator.serviceWorker;
+  let stale = false; // a newer version is ready
+  if (worker.controller) worker.addEventListener("controllerchange", () => { stale = true; });
+  worker.register("sw.js").catch(console.warn);
+  // iOS keeps the app open for days, so coming back is the moment to look for a new version and to change over.
+  document.addEventListener("visibilitychange", async () => {
+    if (document.hidden) return;
+    if (stale && !stage.on && !drafts.size && !document.querySelector("dialog[open]")) return location.reload();
+    (await worker.getRegistration())?.update().catch(() => {});
+  });
+}
 })();
