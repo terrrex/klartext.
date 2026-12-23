@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https://lrclib.net https://accounts.spotify.com https://api.spotify.com https://i.scdn.co">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Klartext.">
+<meta name="theme-color" content="#17181a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Klartext.</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="look.js"></script>
+<script src="lrc.js" defer></script>
+<script src="stage.js" defer></script>
+<script src="daily.js" defer></script>
+<script src="iphone.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body data-view="home">
+<div id="backdrop" aria-hidden="true"></div>
+<header class="bar">
+  <a href="#/" id="home-link">Klartext.</a>
+  <div class="search">
+    <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg>
+    <input type="search" id="search" placeholder="Titel, Künstler oder Album" aria-label="Songs durchsuchen">
+  </div>
+  <button id="add-song"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Song hinzufügen</button>
+  <button id="open-look" class="quiet"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11a5.5 5.5 0 0 0 0-11Z" fill="currentColor"/></svg><span>Aussehen</span></button>
+  <button id="open-settings" class="quiet">Spotify</button>
+  <button id="quit" class="quiet" title="Klartext. beenden" hidden><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v6M4.6 4.2a5.2 5.2 0 1 0 6.8 0"/></svg><span>Beenden</span></button>
+</header>
+<p id="notice" role="status" hidden></p>
+<main>
+  <!-- current song; hidden when nothing plays -->
+  <div id="now-box">
+  <a id="now" class="sleeve" href="#/" hidden>
+    <span class="cover"><img data-cover alt=""></span>
+    <span class="insert">
+      <span id="now-state"></span>
+      <span class="now-title" data-title></span>
+      <span class="now-artist" data-artist></span>
+      <span class="now-line-slot"><span id="now-line"></span></span><!-- current synced line, may be empty -->
+      <span id="now-times" class="times" aria-hidden="true"><span></span><span></span></span>
+      <span class="progress" aria-hidden="true"></span>
+    </span>
+  </a>
+  <button id="now-full" class="quiet" title="Vollbild (F)"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>Vollbild</button>
+  </div>
+  <!-- first run: not connected -->
+  <section id="connect" class="sleeve" hidden>
+    <span class="cover" aria-hidden="true"></span>
+    <div class="insert">
+      <h2>Lies mit, was du gerade hörst</h2>
+      <p>Mit Spotify Premium liegt hier der Text zum laufenden Song. Ohne Spotify legst du deine Sammlung selbst an, die Lyrics sucht Klartext für dich.</p>
+      <div class="buttons"><button id="connect-open" class="primary">Spotify einrichten</button><button id="connect-skip">Ohne Spotify starten</button></div>
+    </div>
+  </section>
+  <section id="home">
+    <div id="daily-card" hidden>
+      <span class="cover" aria-hidden="true"><img data-cover alt=""></span>
+      <span class="daily-text"><span class="daily-kicker"><a id="daily-link" href="#/daily">Zeile des Tages</a> Daily Game</span><span data-line></span></span>
+      <span class="daily-state"><span data-status></span><span data-meta></span></span>
+      <span id="daily-card-next" hidden>Nächste Zeile in <span data-countdown role="timer"></span></span>
+      <button id="card-rematch" hidden>Rematch?</button>
+    </div>
+    <section id="recent-section"><h2>Zuletzt gehört</h2><ol id="recent"></ol></section>
+    <section id="library-section">
+      <div class="list-head">
+        <h2>Alle Songs</h2><span id="song-count"></span>
+        <select id="sort" aria-label="Sortieren"><option value="added">Neu hinzugefügt</option><option value="title">Titel</option><option value="artist">Künstler</option></select>
+      </div>
+      <ul id="library"></ul>
+      <div id="empty" hidden><p id="empty-text"></p><button id="empty-add">Song hinzufügen</button></div>
+    </section>
+  </section>
+  <article id="song" hidden>
+    <div class="song-side">
+      <a href="#/" id="back"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3m4.5-4.5L3 8l4.5 4.5"/></svg>Zurück</a>
+      <span class="cover"><img id="song-cover" alt=""></span>
+      <div class="song-meta">
+        <h1 id="song-title"></h1><p id="song-artist"></p><p id="song-album"></p>
+      </div>
+      <div class="song-actions"><button id="song-full" title="Vollbild (F)"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>Vollbild</button><button id="edit-song" class="quiet">Bearbeiten</button><button id="delete-song" class="quiet">Löschen</button></div>
+    </div>
+    <div class="sheet">
+      <div id="lyrics"></div>
+      <div id="no-lyrics" hidden>
+        <p id="no-lyrics-text"></p>
+        <div class="buttons"><button id="find-lyrics" class="primary">Lyrics suchen</button><a id="genius" class="button" target="_blank" rel="noopener">Bei Genius suchen</a></div>
+        <form id="paste-form">
+          <label for="paste">Text einfügen</label>
+          <textarea id="paste" aria-describedby="paste-hint" required></textarea>
+          <p id="paste-hint" class="fine">Kopiere den Text auf der Genius-Seite und füge ihn hier ein. Seitenreste wie „Embed“ fallen weg, Abschnitte wie [Chorus] bleiben.</p>
+          <p id="paste-error" role="alert" hidden></p>
+          <button type="submit" id="paste-save">Text speichern</button>
+        </form>
+      </div>
+      <p id="lyrics-source"></p>
+      <button id="follow" class="primary" hidden>Zur aktuellen Zeile</button>
+    </div>
+  </article>
+  <article id="daily" aria-labelledby="daily-heading" hidden>
+    <div class="song-side">
+      <a href="#/" id="daily-back"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3m4.5-4.5L3 8l4.5 4.5"/></svg><span id="daily-back-text">Zurück</span></a>
+      <span id="daily-sleeve" class="cover"><img id="daily-cover" alt=""><canvas id="daily-blur" role="img" aria-label="Cover, stark unscharf" hidden></canvas></span>
+      <div class="song-meta">
+        <h2 id="daily-title"></h2><p id="daily-artist"></p><p id="daily-album"></p>
+        <p id="daily-tries"><span id="daily-marks" aria-hidden="true"></span><span id="daily-count"></span></p>
+      </div>
+      <p id="daily-timer" hidden>Nächste Zeile des Tages in <span data-countdown role="timer"></span></p>
+    </div>
+    <div class="sheet">
+      <header class="daily-head"><h1 id="daily-heading">Zeile des Tages</h1><p id="daily-sub"></p></header>
+      <p id="daily-new" hidden>Die neue Zeile des Tages ist da. <a href="#/daily">Jetzt spielen</a></p>
+      <div id="daily-lines"></div>
+      <p id="daily-note" hidden></p>
+      <form id="daily-form" autocomplete="off">
+        <label for="guess">Aus welchem deiner Songs ist das?</label>
+        <div class="guess-row">
+          <div class="guess-field">
+            <input id="guess" role="combobox" aria-expanded="false" aria-controls="guess-list" aria-autocomplete="list" aria-describedby="guess-hint" placeholder="Titel oder Künstler" spellcheck="false">
+            <ul id="guess-list" role="listbox" aria-label="Deine Songs" hidden></ul>
+          </div>
+          <button type="submit" id="guess-send" class="primary">Raten</button>
+        </div>
+        <p id="guess-error" role="alert" hidden></p>
+        <p id="guess-hint" class="fine">Nach jedem Fehlversuch kommt ein Hinweis dazu.</p>
+      </form>
+      <section id="daily-result" hidden>
+        <h2 id="daily-verdict" tabindex="-1"></h2>
+        <div class="buttons"><button id="daily-rematch" class="primary">Rematch?</button><a id="daily-today" class="button" href="#/daily">Ergebnis von heute</a><a id="daily-open" class="button">Ganzen Text lesen</a><button id="daily-copy">Ergebnis kopieren</button></div>
+        <div id="daily-stats">
+        <dl class="stats">
+          <div><dt>Serie</dt><dd id="stat-streak"></dd></div>
+          <div><dt>Beste Serie</dt><dd id="stat-best"></dd></div>
+          <div><dt>Erkannt</dt><dd id="stat-rate"></dd></div>
+          <div><dt>Gespielt</dt><dd id="stat-played"></dd></div>
+        </dl>
+        <div><h3>Erkannt im wievielten Versuch</h3><ol id="daily-chart"></ol></div>
+        </div>
+      </section>
+      <ol id="daily-log" aria-label="Deine Versuche, der neueste zuerst" hidden></ol>
+      <p id="daily-live" class="unseen" role="status"></p>
+    </div>
+  </article>
+</main>
+
+<section id="ended" role="status" hidden>
+  <div><h1>Klartext. ist beendet</h1><p>Du kannst dieses Fenster schließen. Zum Weiterlesen öffne das Programm noch einmal.</p></div>
+</section>
+
+<section id="stage" aria-label="Vollbild" hidden>
+  <div id="stage-sky" aria-hidden="true"></div>
+  <div class="stage-side" tabindex="0" role="group" aria-label="Laufender Song mit Spielzeit">
+    <div id="stage-sleeve" aria-hidden="true">
+      <div class="stage-record"><div id="stage-disc"></div></div>
+      <div id="stage-covers"></div>
+    </div>
+    <div class="stage-caption">
+      <div id="stage-text"><h2 id="stage-title"></h2><p id="stage-artist"></p></div>
+      <div id="stage-progress" aria-hidden="true"><span></span></div>
+      <p id="stage-times" class="times"><span></span><span></span></p>
+      <p id="stage-state" role="status"></p>
+    </div>
+  </div>
+  <div id="stage-window"><div id="stage-nudge"><div id="stage-lyrics"></div></div></div>
+  <button id="stage-exit" title="Vollbild beenden (Esc)"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5"/></svg>Vollbild beenden</button>
+</section>
+
+<section id="install" hidden>
+  <img src="icon-180.png" alt="">
+  <h1>Hol dir Klartext. auf den Home-Bildschirm</h1>
+  <ol>
+    <li>Tippe in Safari auf „Teilen“, je nach iOS-Version zuerst auf die drei Punkte.</li>
+    <li>Wähle „Zum Home-Bildschirm“ und tippe auf „Hinzufügen“.</li>
+    <li>Öffne Klartext. dort und verbinde erst dann Spotify.</li>
+  </ol>
+  <button id="install-skip" class="quiet">Hier im Browser weiter</button>
+</section>
+<section id="carry" hidden>
+  <h1>Fast geschafft</h1>
+  <p>Kopiere den Link und öffne Klartext. auf dem Home-Bildschirm. Tippe dort auf „Spotify“, dann auf „Nach der Anmeldung in Safari gelandet?“ und füge ihn ein.</p>
+  <button id="carry-copy" class="primary">Link kopieren</button>
+</section>
+
+<dialog id="editor" aria-labelledby="editor-heading"><form method="dialog" id="editor-form" autocapitalize="words">
+  <h2 id="editor-heading">Song hinzufügen</h2>
+  <div class="fields">
+    <label>Titel <input name="title" required autocomplete="off"></label>
+    <label>Künstler <input name="artist" required autocomplete="off"></label>
+    <label class="wide">Album <input name="album" autocomplete="off"></label>
+  </div>
+  <div class="buttons"><button type="button" id="editor-search">Lyrics suchen</button><button type="button" id="editor-genius">Bei Genius suchen</button></div>
+  <ul id="editor-results" hidden></ul>
+  <label class="lyrics-field">Lyrics <textarea name="lyrics" rows="14" aria-describedby="editor-hint"></textarea></label>
+  <p id="editor-hint">Mit Zeitstempeln wie [00:12.30] laufen die Zeilen beim Hören mit.</p>
+  <div class="dialog-foot">
+    <p id="editor-error" role="alert" hidden></p>
+    <div class="buttons"><button type="button" id="editor-cancel">Abbrechen</button><button type="submit" id="editor-save" class="primary">Speichern</button></div>
+  </div>
+</form></dialog>
+
+<dialog id="confirm" aria-labelledby="confirm-text"><p id="confirm-text"></p><div class="buttons"><button id="confirm-no">Abbrechen</button><button id="confirm-yes" class="danger">Löschen</button></div></dialog>
+
+<dialog id="look" aria-labelledby="look-heading">
+  <h2 id="look-heading">Aussehen</h2>
+  <form id="look-form">
+    <fieldset><legend>Stil</legend><div id="styles"></div></fieldset>
+    <label class="check"><input type="checkbox" name="cover"> <span>Farben vom Albumcover<span class="fine">Die Farben des laufenden Songs färben Hintergrund und Akzente. Ohne Cover gilt deine Akzentfarbe.</span></span></label>
+    <fieldset><legend>Akzentfarbe</legend><div id="accents"></div></fieldset>
+    <fieldset><legend>Schriftart</legend><div id="fonts"></div></fieldset>
+  </form>
+  <div class="dialog-foot"><div class="buttons"><button id="look-close">Schließen</button></div></div>
+</dialog>
+
+<dialog id="settings" aria-labelledby="settings-heading">
+  <h2 id="settings-heading">Spotify</h2>
+  <div id="settings-connected" hidden><p>Verbunden. Neue Songs landen automatisch in deiner Sammlung.</p><button id="disconnect">Verbindung trennen</button></div>
+  <form id="settings-setup">
+    <p><strong>Du hast Klartext schon am PC?</strong> Dann nimm dieselbe Spotify-App: Öffne sie im Dashboard, trage die Adresse aus Schritt 3 zusätzlich ein, speichere und kopiere die Client ID hierher.</p>
+    <p>Spotify verlangt, dass jeder dafür eine eigene kleine App anlegt. Das kostet nichts, braucht aber Spotify Premium, und du machst es nur einmal.</p>
+    <ol>
+      <li>Öffne das <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify-Dashboard</a>, melde dich mit deinem Spotify-Konto an und klicke auf „Create app“.</li>
+      <li>Name und Beschreibung kannst du frei wählen, zum Beispiel „Meine Lyrics“.</li>
+      <li>Kopiere diese Adresse in das Feld „Redirect URIs“ und klicke daneben auf „Add“:
+        <span class="copy"><code id="redirect-uri"></code> <button type="button" id="copy-uri">Kopieren</button></span></li>
+      <li>Kreuze „Web API“ an, lies und bestätige die Bedingungen und speichere.</li>
+      <li>Auf der Seite deiner neuen App steht die Client ID. Kopiere sie in das Feld hier unten. Das „Client secret“ brauchst du nicht.</li>
+    </ol>
+    <details><summary>Es klappt nicht?</summary>
+      <ul>
+        <li>Spotify meldet „INVALID_CLIENT“ oder „redirect_uri“: Die Adresse aus Schritt 3 muss Zeichen für Zeichen gleich sein, auch mit dem Schrägstrich am Ende.</li>
+        <li>Spotify verweigert den Zugriff: Melde dich mit demselben Konto an, mit dem du die App angelegt hast, oder trage dein Konto dort unter „User Management“ ein.</li>
+        <li>„Create app“ fehlt oder ist gesperrt: Bestätige im Dashboard zuerst deine E-Mail-Adresse und prüfe, ob dein Premium-Abo läuft.</li>
+      </ul>
+    </details>
+    <label>Client ID <input id="client-id" autocomplete="off" spellcheck="false" pattern="[0-9a-fA-F]{32}" title="32 Zeichen, nur Ziffern und die Buchstaben a bis f" required></label>
+    <p id="settings-error" role="alert" hidden></p>
+    <button type="submit" id="connect-save" class="primary">Mit Spotify verbinden</button>
+  </form>
+  <details id="carry-box"><summary>Nach der Anmeldung in Safari gelandet?</summary>
+    <form id="carry-form">
+      <label>Link aus Safari <input id="carry-link" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+      <p id="carry-error" role="alert" hidden></p>
+      <button type="submit">Anmeldung abschließen</button>
+    </form>
+  </details>
+  <div class="dialog-foot">
+    <p class="fine">Für die Lyrics-Suche fragt Klartext Titel und Künstler bei lrclib.net an. <span id="app-version"></span></p>
+    <div class="buttons"><button id="settings-close">Schließen</button></div>
+  </div>
+</dialog>
+
+<template id="song-row"><li class="song-row"><a data-link><span class="cover"><img data-cover alt="" loading="lazy"></span><span data-title></span><span data-artist></span><span data-meta></span></a></li></template>
+<template id="guess-row"><li><span class="cover"><img data-cover alt=""></span><span class="guess-song"><span data-title></span><span data-artist></span></span><span data-verdict></span><span data-hint><span data-label></span> <strong data-value></strong></span></li></template>
+<template id="suggestion"><li role="option"><span class="cover"><img data-cover alt=""></span><span data-title></span><span data-artist></span></li></template>
+<template id="style-choice"><label class="style-choice"><input type="radio" name="style"><span class="preview" aria-hidden="true"><span></span></span><span data-name></span></label></template>
+<template id="font-choice"><label class="font-choice"><input type="radio" name="font"><span data-name></span><span aria-hidden="true">Süße Straßenmusik</span></label></template>
+<template id="accent-choice"><label class="accent-choice"><input type="radio" name="accent"><span class="dot" aria-hidden="true"></span><span data-name></span></label></template>
+<template id="result-row"><li class="result-row"><button type="button"><span data-title></span><span data-artist></span><span data-meta></span></button></li></template>
+</body>
+</html>
