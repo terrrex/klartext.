@@ -1,6 +1,6 @@
 "use strict";
 // Keeps the program on the phone, so it opens at once and without a network. Every build has a name of its own.
-const CACHE = "klartext-e884601ef997";
+const CACHE = "klartext-0680b0e71ad2";
 const FILES = ["./", "style.css", "look.js", "lrc.js", "stage.js", "daily.js", "app.js", "icon.svg", "iphone.js", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
 
 addEventListener("install", (event) => {

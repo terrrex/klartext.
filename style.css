@@ -936,6 +936,7 @@ body.is-stage { transition: none; } /* nobody sees the page fade its colours now
 
 /* The fonts of Windows are not there, these are their relatives on iOS */
 :root, [data-font] { --family: "Avenir Next", system-ui, sans-serif; }
+[data-font="standard"] { --lead: 1.5; } /* Avenir is taller than Bahnschrift, a marked row would cover the letters of the row above */
 [data-font="clear"] { --family: system-ui, sans-serif; }
 [data-font="book"] { --family: "Iowan Old Style", Georgia, serif; }
 [data-font="type"] { --family: ui-monospace, Menlo, monospace; }
@@ -953,6 +954,13 @@ button, .button, select, #back, #daily-back { min-height: 44px; touch-action: ma
 button, .button, .song-row, #now, #mini { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .line { min-height: 0; }
 #stage { touch-action: none; }
+/* Safari knows this only with its prefix. Without it the highlighter looks cut off at every line break. */
+:is(.stage-line, .is-marked) span { -webkit-box-decoration-break: clone; margin-left: 0; }
+.stage-line { padding-left: 0; } /* the row starts at the edge of the mark, so no row depends on a cloned margin */
+#daily-lines .is-marked { margin-left: -.3em; }
+/* Room for the end of the mark, else the window cuts it */
+#stage-window { width: calc(var(--words) + var(--type)); }
+#stage-lyrics { padding-right: .6em; }
 #stage-exit { top: calc(12px + var(--top)); right: calc(12px + env(safe-area-inset-right)); }
 #stage-artist { font-size: max(15px, var(--type) * .44); }
 #now-times { inset-inline: 20px; }
